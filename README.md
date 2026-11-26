@@ -12,4 +12,4 @@ npm run dev      # http://localhost:5173  (add #demo to the URL for sample data)
 npm run build    # outputs dist/
 ```
 
-Pushing to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`.
+`npm run deploy` builds and publishes `dist/` to the `gh-pages` branch (GitHub Pages).
