@@ -4,3 +4,5 @@ dist
 tsconfig.tsbuildinfo
 # first vanilla-JS version, kept locally only
 legacy/
+.vercel
+.env*

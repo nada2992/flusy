@@ -12,4 +12,4 @@ npm run dev      # http://localhost:5173  (add #demo to the URL for sample data)
 npm run build    # outputs dist/
 ```
 
-Every push to `main` builds and deploys to GitHub Pages (`.github/workflows/deploy.yml`).
+Hosted on Vercel: every push to `main` deploys automatically.
