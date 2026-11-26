@@ -1,0 +1,6 @@
+node_modules
+dist
+*.local
+tsconfig.tsbuildinfo
+# first vanilla-JS version, kept locally only
+legacy/
