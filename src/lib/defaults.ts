@@ -39,7 +39,7 @@ export function defaultData(): AppData {
     goals: [],
     recurring: [],
     debts: [],
-    plan: { salary: null, livingCost: null, freelance: 0, startCash: 0, strategy: 'debtsFirst', events: [] },
+    plan: { salary: null, saveAmount: null, freelance: 0, startCash: 0, strategy: 'debtsFirst', events: [] },
   };
 }
 

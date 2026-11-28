@@ -4,9 +4,9 @@ import {
 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useNav } from '../App';
-import { simulate, type Milestone, type MonthRow } from '../lib/plan';
+import { estimateLiving, simulate, type Milestone, type MonthRow } from '../lib/plan';
 import { debtLeft } from '../lib/calc';
-import { currentMonth, dateLabel, monthLabel } from '../lib/format';
+import { currentMonth, dateLabel, daysInMonth, monthLabel, parseAmount, uid } from '../lib/format';
 import { DualLine } from '../components/Charts';
 import { Empty, MonthSwitcher } from '../components/UI';
 import { AskClaudeLink } from '../components/AskClaude';
@@ -19,10 +19,11 @@ function monthsBetween(a: string, b: string) {
 }
 
 export default function Plan() {
-  const { data, t, money } = useStore();
+  const { data, t, money, setData, toast } = useStore();
   const { open } = useNav();
   const lang = data.settings.lang;
   const [delta, setDelta] = useState(0);
+  const [saveInput, setSaveInput] = useState(data.plan.saveAmount != null ? String(data.plan.saveAmount) : '');
   const [showAll, setShowAll] = useState(false);
   const [flowYm, setFlowYm] = useState<string | null>(null);
   const [plan, base] = useMemo(() => [simulate(data, delta), delta ? simulate(data, 0) : null], [data, delta]);
@@ -30,6 +31,23 @@ export default function Plan() {
   const first = plan.rows[0];
   const now = currentMonth();
   const flow = plan.rows.find(r => r.ym === flowYm) || first;
+  const flowFree = flow.income - flow.commitments - flow.oneOffOut;
+  const adv = plan.advice;
+  const avgSpend = estimateLiving(data);
+  const applySave = () => {
+    const v = saveInput.trim() === '' ? null : Math.max(0, parseAmount(saveInput));
+    setData(d => ({ ...d, plan: { ...d.plan, saveAmount: v } }));
+    toast(t('common.saved'));
+  };
+  const useRecommended = () => { setSaveInput(''); setData(d => ({ ...d, plan: { ...d.plan, saveAmount: null } })); };
+  const useAsBudget = () => {
+    const limit = Math.round(first.living);
+    setData(d => {
+      const has = d.budgets.some(b => b.categoryId === null);
+      return { ...d, budgets: has ? d.budgets.map(b => (b.categoryId === null ? { ...b, limit } : b)) : [...d.budgets, { id: uid(), categoryId: null, limit }] };
+    });
+    toast(t('p.budgetSet', { x: money(limit) }));
+  };
 
   /* key months: anything happening, plus the first 3 */
   const lastEventIdx = plan.rows.reduce((acc, r, i) => (r.milestones.length ? i : acc), 2);
@@ -71,7 +89,7 @@ export default function Plan() {
         )}
         <div className="hero-split">
           <div><span>{t('p.debtLeft')}</span><b>{money(plan.totalDebt)}</b></div>
-          <div><span>{t('p.monthlySurplus')}</span><b>{money(first.surplus)}</b></div>
+          <div><span>{t('p.save')}</span><b>{money(plan.save)}</b></div>
         </div>
       </section>
 
@@ -100,11 +118,36 @@ export default function Plan() {
           {plan.freelance > 0 && <div><span>{t('p.freelance')}</span><b className="pos">+{money(plan.freelance)}</b></div>}
           {plan.extraIncome > 0 && <div><span>{t('p.extraWork')} <small>({delta}h × {money(plan.hourlyRate)})</small></span><b className="pos">+{money(plan.extraIncome)}</b></div>}
           {flow.oneOffIn > 0 && <div><span>{t('p.events')}</span><b className="pos">+{money(flow.oneOffIn)}</b></div>}
-          <div><span>{t('p.living')}{plan.livingAuto && <em>{t('p.auto')}</em>}</span><b>−{money(plan.living)}</b></div>
           <div><span>{t('p.commitments')}</span><b>−{money(flow.commitments)}</b></div>
           {flow.oneOffOut > 0 && <div><span>{t('p.events')}</span><b>−{money(flow.oneOffOut)}</b></div>}
-          <div className="total"><span>{t('p.surplus')}</span><b className={flow.surplus < 0 ? 'neg' : ''}>{money(flow.surplus)}</b></div>
+          <div className="total"><span>{t('p.free')}</span><b className={flowFree < 0 ? 'neg' : ''}>{money(flowFree)}</b></div>
         </div>
+        <div className="split-bar">
+          <div className="save"><span>{t('p.save')}</span><b>{money(flow.surplus)}</b></div>
+          <div className="spend"><span>{t('p.spend')}</span><b>{money(flow.living)}</b><small>{t('p.spendDay', { x: money(flow.living / daysInMonth(flow.ym)) })}</small></div>
+        </div>
+      </section>
+
+      {/* ---------- save vs spend advice ---------- */}
+      <section className="card">
+        <div className="card-head"><h3>{t('p.adviceTitle')}</h3></div>
+        <div className="advice-figure"><span>{t('p.recommended')}</span><b>{money(adv.recommended)}</b><small>{t('p.perMonth')}</small></div>
+        <ul className="advice-why">
+          <li>{t('p.whyFree', { x: money(adv.free) })}</li>
+          <li>{t('p.whyPct', { p: adv.pct, x: money(adv.base) })}</li>
+          {adv.deadlineNeed > 0 && <li>{t('p.whyDeadlines', { x: money(adv.deadlineNeed) })}</li>}
+          {avgSpend > 0 && <li>{t('p.avgSpend', { x: money(avgSpend) })}</li>}
+        </ul>
+        {adv.short && <div className="alert warn" style={{ marginTop: 10 }}><AlertTriangle size={17} /><span>{t('p.tooMuch', { x: money(adv.deadlineNeed), y: money(adv.free) })}</span></div>}
+        <div className="field" style={{ marginTop: 14 }}>
+          <span className="field-label">{t('p.mySave')}</span>
+          <div className="inline-input">
+            <input inputMode="decimal" dir="ltr" value={saveInput} onChange={e => setSaveInput(e.target.value)} placeholder={String(adv.recommended)} />
+            <button type="button" className="btn primary small" onClick={applySave}>{t('common.save')}</button>
+          </div>
+          <small className="muted">{plan.saveAuto ? t('p.usingRec') : <button type="button" className="link" onClick={useRecommended}>{t('p.useRec')}</button>}</small>
+        </div>
+        <button type="button" className="btn soft small" style={{ marginTop: 12 }} onClick={useAsBudget}>{t('p.setBudget', { x: money(Math.round(first.living)) })}</button>
       </section>
 
       {/* ---------- what if ---------- */}

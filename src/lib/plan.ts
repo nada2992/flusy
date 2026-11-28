@@ -2,9 +2,10 @@
  * Cash-flow planner: simulates the coming months one by one.
  *
  *   income  = salary + freelance + extra work hours (what-if) + one-off income (جمعية payout, money owed back, bonuses)
- *   out     = living costs + active commitments (each ends on its own end date)
- *             + fixed debt installments + installments of purchases already made + one-off expenses
- *   surplus = income − out  → goes to debts first (nearest due date, then smallest),
+ *   free    = salary + freelance − commitments (each ends on its own end date)
+ *             − fixed debt installments − installments of purchases already made
+ *   save    = the monthly saving amount (chosen, or recommended by saveAdvice); spend = free − save
+ *   surplus = income − spend − commitments − one-off expenses  → goes to debts first (nearest due date, then smallest),
  *             then to goals (nearest deadline first). With the "split" strategy it is shared 50/50.
  */
 import type { AppData, Debt, RecurringPayment, SavingsGoal } from './types';
@@ -25,7 +26,7 @@ export interface MonthRow {
   salary: number;
   extra: number;
   oneOffIn: number;
-  living: number;
+  living: number; // money available to spend that month
   commitments: number;
   oneOffOut: number;
   income: number;
@@ -45,14 +46,16 @@ export interface PlanResult {
   start: string;
   rows: MonthRow[];
   salary: number;
-  living: number;
+  /** monthly saving amount used by the plan */
+  save: number;
+  saveAuto: boolean;
+  advice: SaveAdvice;
   freelance: number;
   /** extra income from the what-if hours */
   extraIncome: number;
   /** derived from the salary: salary / work hours in a month */
   hourlyRate: number;
   salaryAuto: boolean;
-  livingAuto: boolean;
   totalDebt: number;
   debtFreeYm: string | null;
   debtPayoff: Record<string, string | null>;
@@ -96,6 +99,43 @@ export function estimateLiving(d: AppData) {
   return withData.length ? Math.round(withData.reduce((a, b) => a + b, 0) / withData.length) : 0;
 }
 
+/* ---------- how much to save ---------- */
+export interface SaveAdvice {
+  income: number;
+  fixed: number; // commitments + fixed debt installments in the first plan month
+  free: number; // income − fixed
+  base: number; // savings target % of income
+  pct: number;
+  deadlineNeed: number; // per month, to hit every dated goal and debt in time
+  recommended: number;
+  short: boolean; // dated goals need more than is free
+}
+
+const monthsUntil = (from: string, ym: string) =>
+  Math.max(1, (Number(ym.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(ym.slice(5, 7)) - Number(from.slice(5, 7)) + 1);
+
+export function saveAdvice(d: AppData): SaveAdvice {
+  const start = addMonths(currentMonth(), 1);
+  const salary = d.plan.salary ?? estimateSalary(d);
+  const income = salary + (d.plan.freelance || 0);
+  const fixed = d.recurring.reduce((s, r) => s + recurringCostIn(r, start), 0)
+    + d.debts.filter(x => x.direction === 'owe' && x.monthlyPayment && debtLeft(x) > 0).reduce((s, x) => s + Math.min(x.monthlyPayment!, debtLeft(x)), 0);
+  const free = Math.max(0, income - fixed);
+  const pct = d.settings.savingsTarget || 20;
+  const base = (income * pct) / 100;
+  let deadlineNeed = 0;
+  for (const g of d.goals) {
+    const need = purchaseNeed(g).need - g.saved;
+    if (g.deadline && need > 0) deadlineNeed += need / monthsUntil(start, monthKey(g.deadline) < start ? start : monthKey(g.deadline));
+  }
+  for (const x of d.debts) {
+    if (x.direction === 'owe' && x.dueDate && !x.monthlyPayment && debtLeft(x) > 0)
+      deadlineNeed += debtLeft(x) / monthsUntil(start, monthKey(x.dueDate) < start ? start : monthKey(x.dueDate));
+  }
+  const recommended = Math.min(free, Math.ceil(Math.max(base, deadlineNeed) / 50) * 50);
+  return { income, fixed, free, base, pct, deadlineNeed, recommended, short: deadlineNeed > free + 0.5 };
+}
+
 /* ---------- helpers ---------- */
 function recurringCostIn(r: RecurringPayment, ym: string) {
   if (!r.active || r.type !== 'expense') return 0;
@@ -123,9 +163,10 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   const p = d.plan;
   const start = addMonths(currentMonth(), 1);
   const salaryAuto = p.salary == null;
-  const livingAuto = p.livingCost == null;
   const salary = salaryAuto ? estimateSalary(d) : p.salary!;
-  const living = livingAuto ? estimateLiving(d) : p.livingCost!;
+  const advice = saveAdvice(d);
+  const saveAuto = p.saveAmount == null;
+  const save = saveAuto ? advice.recommended : p.saveAmount!;
   const freelance = p.freelance || 0;
   const hourlyRate = salary / WORK_HOURS_PER_MONTH;
   const extraIncome = Math.max(0, extraHoursDelta) * hourlyRate;
@@ -204,6 +245,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
     }
 
     const income = salary + freelance + extraIncome + oneOffIn;
+    const living = Math.max(0, salary + freelance - commitments - fixedDebt - save);
     const out = living + commitments + fixedDebt + oneOffOut;
     const surplus = income - out;
     cash += surplus;
@@ -289,7 +331,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   }
 
   return {
-    start, rows, salary, living, freelance, extraIncome, hourlyRate, salaryAuto, livingAuto, totalDebt, debtFreeYm,
+    start, rows, salary, save, saveAuto, advice, freelance, extraIncome, hourlyRate, salaryAuto, totalDebt, debtFreeYm,
     debtPayoff, goalReached, firstDeficit: rows.find(r => r.cash < 0)?.ym || null, shortfalls,
   };
 }

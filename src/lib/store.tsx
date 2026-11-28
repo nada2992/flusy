@@ -20,6 +20,7 @@ export function normalize(raw: Partial<AppData>): AppData {
   } as AppData;
   if (!Array.isArray(d.plan.events)) d.plan.events = [];
   if (typeof d.plan.freelance !== 'number') d.plan.freelance = 0;
+  if (d.plan.saveAmount === undefined) d.plan.saveAmount = null;
   for (const k of ['accounts', 'categories', 'transactions', 'budgets', 'goals', 'recurring', 'debts'] as const) {
     if (!Array.isArray(d[k])) (d as any)[k] = (def as any)[k];
   }

@@ -52,7 +52,8 @@ export function financeSnapshot(d: AppData) {
     plan: {
       monthlySalary: plan.salary, salaryIsEstimated: plan.salaryAuto,
       freelancePerMonth: plan.freelance, hourlyRateFromSalary: Math.round(plan.hourlyRate),
-      livingCostPerMonth: plan.living, livingIsEstimated: plan.livingAuto,
+      savePerMonth: plan.save, saveIsRecommended: plan.saveAuto, recommendedSave: plan.advice.recommended, freeAfterCommitments: plan.advice.free,
+      availableToSpendNextMonth: first?.living,
       nextMonth: first && { income: first.income, out: first.out, surplus: first.surplus },
       debtFreeMonth: plan.debtFreeYm, firstShortfallMonth: plan.firstDeficit,
       missedDeadlines: plan.shortfalls.map(s => ({ name: s.name, kind: s.kind, deadline: s.deadline, extraNeededPerMonth: Math.round(s.perMonth), workHours: s.hours })),

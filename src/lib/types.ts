@@ -88,7 +88,8 @@ export interface PlanEvent {
 export interface PlanSettings {
   /** null = estimate automatically */
   salary: number | null;
-  livingCost: number | null;
+  /** how much to put aside each month; null = use the recommended amount */
+  saveAmount: number | null;
   freelance: number; // usual freelance income per month, added on top of the salary
   startCash: number; // cash already set aside for the plan
   strategy: 'debtsFirst' | 'split';

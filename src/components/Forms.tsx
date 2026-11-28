@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import type { Account, AccountType, Budget, Category, Debt, Frequency, PlanEvent, RecurringPayment, SavingsGoal, Transaction, TxType } from '../lib/types';
-import { estimateLiving, estimateSalary } from '../lib/plan';
+import { estimateSalary } from '../lib/plan';
 import { advanceDate, parseAmount, today, uid } from '../lib/format';
 import { debtLeft } from '../lib/calc';
 import { CATEGORY_ICONS, GOAL_ICONS, PALETTE } from '../lib/defaults';
@@ -254,11 +254,10 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
   const { data, t, setData, toast, money } = useStore();
   const p = data.plan;
   const [salary, setSalary] = useState(p.salary != null ? String(p.salary) : '');
-  const [living, setLiving] = useState(p.livingCost != null ? String(p.livingCost) : '');
   const [freelance, setFreelance] = useState(p.freelance ? String(p.freelance) : '');
   const [startCash, setStartCash] = useState(p.startCash ? String(p.startCash) : '');
   const [strategy, setStrategy] = useState(p.strategy);
-  const estS = estimateSalary(data), estL = estimateLiving(data);
+  const estS = estimateSalary(data);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setData(d => ({
@@ -266,7 +265,6 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
       plan: {
         ...d.plan,
         salary: salary.trim() === '' ? null : parseAmount(salary),
-        livingCost: living.trim() === '' ? null : parseAmount(living),
         freelance: parseAmount(freelance), startCash: parseAmount(startCash), strategy,
       },
     }));
@@ -279,9 +277,6 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
       </Field>
       <Field label={t('p.freelance')} hint={t('p.freelanceHint')}>
         <input inputMode="decimal" dir="ltr" value={freelance} onChange={e => setFreelance(e.target.value)} placeholder="0" />
-      </Field>
-      <Field label={t('p.living')} hint={`${t('p.autoHint')} · ${t('p.estimated', { x: money(estL) })}`}>
-        <input inputMode="decimal" dir="ltr" value={living} onChange={e => setLiving(e.target.value)} placeholder={String(Math.round(estL))} />
       </Field>
       <Field label={t('p.startCash')}><input inputMode="decimal" dir="ltr" value={startCash} onChange={e => setStartCash(e.target.value)} placeholder="0" /></Field>
       <div className="field"><span className="field-label">{t('p.strategy')}</span>

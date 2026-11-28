@@ -362,6 +362,19 @@ html[dir="rtl"] .search { padding: 0 12px 0 6px; }
 .flow b { font-weight: 600; white-space: nowrap; unicode-bidi: isolate; }
 .flow .total { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 11px; }
 .flow .total span { color: var(--text); font-weight: 600; }
+.split-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.split-bar > div { border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: var(--soft); }
+.split-bar span { font-size: 12px; color: var(--text-2); }
+.split-bar b { font-size: 17px; font-weight: 700; unicode-bidi: isolate; }
+.split-bar small { font-size: 11px; color: var(--muted); }
+.split-bar .save b { color: var(--pos); }
+.advice-figure { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.advice-figure span { font-size: 13px; color: var(--text-2); width: 100%; }
+.advice-figure b { font-size: 26px; font-weight: 700; unicode-bidi: isolate; }
+.advice-figure small { color: var(--muted); font-size: 13px; }
+.advice-why { margin: 10px 0 0; padding-inline-start: 18px; font-size: 13px; color: var(--text-2); line-height: 1.8; }
+.inline-input { display: flex; gap: 8px; }
+.inline-input input { flex: 1; min-width: 0; }
 .flow .total b { font-size: 17px; font-weight: 700; }
 
 .range { width: 100%; accent-color: var(--accent); margin: 4px 0 2px; height: 28px; }
