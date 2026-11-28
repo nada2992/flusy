@@ -128,13 +128,23 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   const owedBack = d.debts.filter(x => x.direction === 'owed' && debtLeft(x) > 0 && x.dueDate);
   const goals = d.goals
     .filter(g => g.target > 0)
-    .map(g => ({ ...g, ...purchaseNeed(g), cur: g.saved, done: false }))
+    .map(g => ({ ...g, ...purchaseNeed(g), cur: g.saved, done: false, bought: false }))
     .sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || a.createdAt - b.createdAt);
-  for (const g of goals) if (g.cur >= g.need) g.done = true;
+  /** a purchase with a date is bought on that date, even if the money is ready earlier */
+  const buyMonth = (g: (typeof goals)[number]) =>
+    g.kind === 'purchase' && g.deadline && monthKey(g.deadline) >= start ? monthKey(g.deadline) : null;
+  for (const g of goals) if (g.cur >= g.need) { g.done = true; g.bought = !buyMonth(g); }
 
   const debtPayoff: Record<string, string | null> = Object.fromEntries(debts.map(x => [x.id, null]));
-  const goalReached: Record<string, string | null> = Object.fromEntries(goals.map(g => [g.id, g.done ? 'done' : null]));
+  const goalReached: Record<string, string | null> = Object.fromEntries(goals.map(g => [g.id, g.bought ? 'done' : null]));
   const purchaseInstallments: { name: string; amount: number; from: string; to: string }[] = [];
+  const reach = (g: (typeof goals)[number], ym: string, ms: Milestone[]) => {
+    g.bought = true; goalReached[g.id] = ym;
+    if (g.installment > 0) {
+      purchaseInstallments.push({ name: g.name, amount: g.installment, from: addMonths(ym, 1), to: addMonths(ym, g.months) });
+      ms.push({ kind: 'goalReached', name: g.name, purchase: true, installment: g.installment, months: g.months });
+    } else ms.push({ kind: 'goalReached', name: g.name, purchase: g.kind === 'purchase' });
+  };
 
   const rows: MonthRow[] = [];
   let cash = p.startCash || 0;
@@ -142,6 +152,9 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   for (let i = 0; i < HORIZON; i++) {
     const ym = addMonths(start, i);
     const ms: Milestone[] = [];
+
+    // purchases whose money was ready earlier happen on their date
+    for (const g of goals) if (g.done && !g.bought && buyMonth(g) === ym) reach(g, ym, ms);
 
     // income
     let oneOffIn = 0;
@@ -211,11 +224,9 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
           const add = Math.min(g.need - g.cur, budget - used);
           g.cur += add; used += add;
           if (g.cur >= g.need - 0.005) {
-            g.done = true; goalReached[g.id] = ym;
-            if (g.installment > 0) {
-              purchaseInstallments.push({ name: g.name, amount: g.installment, from: addMonths(ym, 1), to: addMonths(ym, g.months) });
-              ms.push({ kind: 'goalReached', name: g.name, purchase: true, installment: g.installment, months: g.months });
-            } else ms.push({ kind: 'goalReached', name: g.name, purchase: g.kind === 'purchase' });
+            g.done = true;
+            const when = buyMonth(g);
+            if (!when || when <= ym) reach(g, ym, ms);
           }
         }
         return used;

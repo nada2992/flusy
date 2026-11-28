@@ -3,7 +3,7 @@ import { PieChart, Plus } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useNav } from '../App';
 import { budgetState, daysLeftInMonth, monthTotals } from '../lib/calc';
-import { currentMonth } from '../lib/format';
+import { addMonths, currentMonth, daysInMonth } from '../lib/format';
 import { Progress } from '../components/Charts';
 import { IconTile } from '../components/Icon';
 import { Empty, MonthSwitcher, PageHeader } from '../components/UI';
@@ -21,12 +21,12 @@ export default function BudgetScreen() {
   const budgetedIds = new Set(catBudgets.map(x => x.b.categoryId));
   const unbudgeted = [...m.byCategory.entries()].filter(([id]) => !budgetedIds.has(id)).sort((a, b) => b[1] - a[1]);
   const os = overall ? budgetState(m.expense, overall.limit) : null;
-  const dl = daysLeftInMonth(month);
+  const dl = month > currentMonth() ? daysInMonth(month) : daysLeftInMonth(month);
   const tone = (st: string) => (st === 'over' ? 'neg' : st === 'near' ? 'warn' : 'accent') as 'neg' | 'warn' | 'accent';
 
   return (
     <>
-      <PageHeader title={t('b.title')} right={<MonthSwitcher month={month} onChange={setMonth} />} />
+      <PageHeader title={t('b.title')} right={<MonthSwitcher month={month} onChange={setMonth} max={addMonths(currentMonth(), 12)} />} />
 
       <section className="card">
         <div className="card-head"><h3>{t('b.overall')}</h3>{overall && <button className="link" onClick={() => open({ kind: 'budget', budget: overall })}>{t('common.edit')}</button>}</div>

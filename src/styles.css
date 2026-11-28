@@ -76,6 +76,8 @@ b, .row-amt, .hero-amount, .kpi b, .stat b { font-variant-numeric: tabular-nums;
 
 .month-switch { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
 .month-switch button { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.flow-month { display: flex; justify-content: center; margin: 0 0 10px; }
+.month-switch button:disabled { opacity: .35; }
 .month-switch span { font-size: 13px; font-weight: 600; min-width: 92px; text-align: center; white-space: nowrap; }
 
 .section-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin: 18px 4px 8px; }

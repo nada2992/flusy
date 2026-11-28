@@ -1,19 +1,22 @@
+import { useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Eye, EyeOff, MessageCircle, Receipt, User } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useNav } from '../App';
 import { budgetState, daysLeftInMonth, daysUntil, debtTotals, goalsSaved, monthTotals, totalBalance } from '../lib/calc';
-import { currentMonth, monthLabel, today } from '../lib/format';
+import { addMonths, currentMonth, daysInMonth, today } from '../lib/format';
 import { Donut, Progress } from '../components/Charts';
 import { TxRow } from '../components/TxRow';
-import { Empty } from '../components/UI';
+import { Empty, MonthSwitcher } from '../components/UI';
 import type { TKey } from '../lib/i18n';
 
 export default function Home() {
   const { data, t, money, catName, setSettings } = useStore();
   const { go, open, ask } = useNav();
-  const lang = data.settings.lang;
   const ym = currentMonth();
   const m = monthTotals(data, ym);
+  /* the budget card can look at other months */
+  const [bm, setBm] = useState(ym);
+  const bmT = bm === ym ? m : monthTotals(data, bm);
   const balance = totalBalance(data);
   const hide = data.settings.hideBalance;
   const mask = (s: string) => (hide ? '••••••' : s);
@@ -23,12 +26,13 @@ export default function Home() {
 
   /* budget */
   const overall = data.budgets.find(b => b.categoryId === null);
-  const bs = overall ? budgetState(m.expense, overall.limit) : null;
-  const dl = daysLeftInMonth(ym);
+  const bs = overall ? budgetState(bmT.expense, overall.limit) : null;
+  const curBs = overall ? budgetState(m.expense, overall.limit) : null;
+  const dl = bm > ym ? daysInMonth(bm) : daysLeftInMonth(bm);
 
   /* alerts: overspending, due payments, overdue debts */
   const alerts: { tone: 'neg' | 'warn'; text: string; onClick: () => void }[] = [];
-  if (bs && bs.state !== 'ok') alerts.push({ tone: bs.state === 'over' ? 'neg' : 'warn', text: t('b.alertOverall', { p: Math.round(bs.pct) }), onClick: () => go('budget') });
+  if (curBs && curBs.state !== 'ok') alerts.push({ tone: curBs.state === 'over' ? 'neg' : 'warn', text: t('b.alertOverall', { p: Math.round(curBs.pct) }), onClick: () => go('budget') });
   for (const b of data.budgets) {
     if (b.categoryId === null) continue;
     const spent = m.byCategory.get(b.categoryId) || 0;
@@ -98,12 +102,12 @@ export default function Home() {
       <section className="card">
         <div className="card-head">
           <h3>{t('m.monthlyBudget')}</h3>
-          <span className="muted">{monthLabel(ym, lang)}</span>
+          <MonthSwitcher month={bm} onChange={setBm} max={addMonths(ym, 12)} />
         </div>
         {overall && bs ? (
           <>
             <div className="budget-line">
-              <b className={bs.state === 'over' ? 'neg' : ''}>{money(m.expense)}</b>
+              <b className={bs.state === 'over' ? 'neg' : ''}>{money(bmT.expense)}</b>
               <span className="muted">{t('common.of')} {money(overall.limit)}</span>
             </div>
             <Progress pct={bs.pct} tone={bs.state === 'over' ? 'neg' : bs.state === 'near' ? 'warn' : 'accent'} />

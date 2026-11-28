@@ -72,16 +72,16 @@ export function Empty({ icon, title, hint, action }: { icon: ReactNode; title: s
   );
 }
 
-export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+export function MonthSwitcher({ month, onChange, min, max = currentMonth() }: { month: string; onChange: (m: string) => void; min?: string; max?: string }) {
   const { data } = useStore();
   const rtl = data.settings.lang === 'ar';
   const Prev = rtl ? ChevronRight : ChevronLeft;
   const Next = rtl ? ChevronLeft : ChevronRight;
   return (
     <div className="month-switch">
-      <button onClick={() => onChange(addMonths(month, -1))} aria-label="Previous month"><Prev size={18} /></button>
+      <button onClick={() => onChange(addMonths(month, -1))} disabled={!!min && month <= min} aria-label="Previous month"><Prev size={18} /></button>
       <span>{monthLabel(month, data.settings.lang)}</span>
-      <button onClick={() => onChange(addMonths(month, 1))} disabled={month >= currentMonth()} aria-label="Next month"><Next size={18} /></button>
+      <button onClick={() => onChange(addMonths(month, 1))} disabled={month >= max} aria-label="Next month"><Next size={18} /></button>
     </div>
   );
 }

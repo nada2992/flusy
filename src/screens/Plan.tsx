@@ -8,7 +8,7 @@ import { simulate, type Milestone, type MonthRow } from '../lib/plan';
 import { debtLeft } from '../lib/calc';
 import { currentMonth, dateLabel, monthLabel } from '../lib/format';
 import { DualLine } from '../components/Charts';
-import { Empty } from '../components/UI';
+import { Empty, MonthSwitcher } from '../components/UI';
 import { AskClaudeLink } from '../components/AskClaude';
 
 const C_DEBT = '#e07b39';
@@ -24,10 +24,12 @@ export default function Plan() {
   const lang = data.settings.lang;
   const [delta, setDelta] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const [flowYm, setFlowYm] = useState<string | null>(null);
   const [plan, base] = useMemo(() => [simulate(data, delta), delta ? simulate(data, 0) : null], [data, delta]);
   const p = data.plan;
   const first = plan.rows[0];
   const now = currentMonth();
+  const flow = plan.rows.find(r => r.ym === flowYm) || first;
 
   /* key months: anything happening, plus the first 3 */
   const lastEventIdx = plan.rows.reduce((acc, r, i) => (r.milestones.length ? i : acc), 2);
@@ -90,16 +92,17 @@ export default function Plan() {
 
       {/* ---------- monthly flow ---------- */}
       <section className="card">
-        <div className="card-head"><h3>{t('p.monthlySurplus')} · {monthLabel(first.ym, lang)}</h3>
+        <div className="card-head"><h3>{t('p.monthlySurplus')}</h3>
           <button className="link with-icon" onClick={() => open({ kind: 'planSettings' })}><Settings2 size={15} />{t('p.setup')}</button></div>
+        <div className="flow-month"><MonthSwitcher month={flow.ym} onChange={setFlowYm} min={plan.rows[0].ym} max={plan.rows[plan.rows.length - 1].ym} /></div>
         <div className="flow">
           <div><span>{t('p.salary')}{plan.salaryAuto && <em>{t('p.auto')}</em>}</span><b className="pos">+{money(plan.salary)}</b></div>
           {plan.extraIncome > 0 && <div><span>{t('p.extraWork')} <small>({p.extraHours + delta}h × {money(p.hourlyRate)})</small></span><b className="pos">+{money(plan.extraIncome)}</b></div>}
-          {first.oneOffIn > 0 && <div><span>{t('p.events')}</span><b className="pos">+{money(first.oneOffIn)}</b></div>}
+          {flow.oneOffIn > 0 && <div><span>{t('p.events')}</span><b className="pos">+{money(flow.oneOffIn)}</b></div>}
           <div><span>{t('p.living')}{plan.livingAuto && <em>{t('p.auto')}</em>}</span><b>−{money(plan.living)}</b></div>
-          <div><span>{t('p.commitments')}</span><b>−{money(first.commitments)}</b></div>
-          {first.oneOffOut > 0 && <div><span>{t('p.events')}</span><b>−{money(first.oneOffOut)}</b></div>}
-          <div className="total"><span>{t('p.surplus')}</span><b className={first.surplus < 0 ? 'neg' : ''}>{money(first.surplus)}</b></div>
+          <div><span>{t('p.commitments')}</span><b>−{money(flow.commitments)}</b></div>
+          {flow.oneOffOut > 0 && <div><span>{t('p.events')}</span><b>−{money(flow.oneOffOut)}</b></div>}
+          <div className="total"><span>{t('p.surplus')}</span><b className={flow.surplus < 0 ? 'neg' : ''}>{money(flow.surplus)}</b></div>
         </div>
       </section>
 
