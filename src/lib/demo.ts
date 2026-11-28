@@ -55,7 +55,7 @@ export function demoData(): AppData {
     { id: 'r5', name: 'جمعية الشغل', amount: 2000, type: 'expense', categoryId: 'c-other', accountId: 'a-cash', frequency: 'monthly', nextDue: plusDays(5), active: true,
       endDate: plusDays(280), isGameya: true, payoutDate: plusDays(160), payoutAmount: 20000 },
   ];
-  d.plan = { salary: 18000, livingCost: null, extraHours: 20, hourlyRate: 200, startCash: 0, strategy: 'debtsFirst',
+  d.plan = { salary: 18000, livingCost: null, freelance: 4000, startCash: 0, strategy: 'debtsFirst',
     events: [{ id: 'e1', name: 'Annual bonus', amount: 9000, date: plusDays(70), type: 'income' }] };
   d.debts = [
     { id: 'd1', direction: 'owe', person: 'Mona', amount: 2000, paid: 500, note: 'Loan', dueDate: plusDays(10), createdAt: Date.now() },

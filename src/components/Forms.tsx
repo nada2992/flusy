@@ -255,8 +255,7 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
   const p = data.plan;
   const [salary, setSalary] = useState(p.salary != null ? String(p.salary) : '');
   const [living, setLiving] = useState(p.livingCost != null ? String(p.livingCost) : '');
-  const [rate, setRate] = useState(p.hourlyRate ? String(p.hourlyRate) : '');
-  const [hours, setHours] = useState(p.extraHours ? String(p.extraHours) : '');
+  const [freelance, setFreelance] = useState(p.freelance ? String(p.freelance) : '');
   const [startCash, setStartCash] = useState(p.startCash ? String(p.startCash) : '');
   const [strategy, setStrategy] = useState(p.strategy);
   const estS = estimateSalary(data), estL = estimateLiving(data);
@@ -268,7 +267,7 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
         ...d.plan,
         salary: salary.trim() === '' ? null : parseAmount(salary),
         livingCost: living.trim() === '' ? null : parseAmount(living),
-        hourlyRate: parseAmount(rate), extraHours: parseAmount(hours), startCash: parseAmount(startCash), strategy,
+        freelance: parseAmount(freelance), startCash: parseAmount(startCash), strategy,
       },
     }));
     toast(t('common.saved')); onDone();
@@ -278,10 +277,9 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
       <Field label={t('p.salary')} hint={`${t('p.autoHint')} · ${t('p.estimated', { x: money(estS) })}`}>
         <input inputMode="decimal" dir="ltr" value={salary} onChange={e => setSalary(e.target.value)} placeholder={String(Math.round(estS))} />
       </Field>
-      <div className="grid-2">
-        <Field label={t('p.hourlyRate')}><input inputMode="decimal" dir="ltr" value={rate} onChange={e => setRate(e.target.value)} placeholder="0" /></Field>
-        <Field label={t('p.extraHours')}><input inputMode="decimal" dir="ltr" value={hours} onChange={e => setHours(e.target.value)} placeholder="0" /></Field>
-      </div>
+      <Field label={t('p.freelance')} hint={t('p.freelanceHint')}>
+        <input inputMode="decimal" dir="ltr" value={freelance} onChange={e => setFreelance(e.target.value)} placeholder="0" />
+      </Field>
       <Field label={t('p.living')} hint={`${t('p.autoHint')} · ${t('p.estimated', { x: money(estL) })}`}>
         <input inputMode="decimal" dir="ltr" value={living} onChange={e => setLiving(e.target.value)} placeholder={String(Math.round(estL))} />
       </Field>

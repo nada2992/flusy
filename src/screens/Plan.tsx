@@ -42,7 +42,7 @@ export default function Plan() {
   const commitments = data.recurring.filter(r => r.active && r.type === 'expense').sort((a, b) => (a.endDate || '9999').localeCompare(b.endDate || '9999'));
   const fixedDebts = data.debts.filter(x => x.direction === 'owe' && x.monthlyPayment && debtLeft(x) > 0);
 
-  if (plan.salary <= 0 && plan.extraIncome <= 0) {
+  if (plan.salary <= 0 && plan.freelance <= 0) {
     return (
       <div className="card">
         <Empty icon={<CalendarCheck size={26} />} title={t('p.empty')} hint={t('p.setupHint')}
@@ -97,7 +97,8 @@ export default function Plan() {
         <div className="flow-month"><MonthSwitcher month={flow.ym} onChange={setFlowYm} min={plan.rows[0].ym} max={plan.rows[plan.rows.length - 1].ym} /></div>
         <div className="flow">
           <div><span>{t('p.salary')}{plan.salaryAuto && <em>{t('p.auto')}</em>}</span><b className="pos">+{money(plan.salary)}</b></div>
-          {plan.extraIncome > 0 && <div><span>{t('p.extraWork')} <small>({p.extraHours + delta}h × {money(p.hourlyRate)})</small></span><b className="pos">+{money(plan.extraIncome)}</b></div>}
+          {plan.freelance > 0 && <div><span>{t('p.freelance')}</span><b className="pos">+{money(plan.freelance)}</b></div>}
+          {plan.extraIncome > 0 && <div><span>{t('p.extraWork')} <small>({delta}h × {money(plan.hourlyRate)})</small></span><b className="pos">+{money(plan.extraIncome)}</b></div>}
           {flow.oneOffIn > 0 && <div><span>{t('p.events')}</span><b className="pos">+{money(flow.oneOffIn)}</b></div>}
           <div><span>{t('p.living')}{plan.livingAuto && <em>{t('p.auto')}</em>}</span><b>−{money(plan.living)}</b></div>
           <div><span>{t('p.commitments')}</span><b>−{money(flow.commitments)}</b></div>
@@ -109,11 +110,11 @@ export default function Plan() {
       {/* ---------- what if ---------- */}
       <section className="card">
         <div className="card-head"><h3>{t('p.whatIf')}</h3><b className="accent">{t('p.whatIfHours', { n: delta })}</b></div>
-        {p.hourlyRate > 0 ? (
+        {plan.hourlyRate > 0 ? (
           <>
             <input className="range" type="range" min={0} max={80} step={5} value={delta} onChange={e => setDelta(Number(e.target.value))} />
             <div className="budget-foot">
-              <span>{t('p.whatIfIncome', { x: money(delta * p.hourlyRate) })}</span>
+              <span>{t('p.whatIfIncome', { x: money(delta * plan.hourlyRate) })}</span>
               {delta > 0 && plan.totalDebt > 0 && (
                 <span className={gainMonths ? 'pos' : ''}>{gainMonths ? t('p.whatIfGain', { n: gainMonths }) : t('p.whatIfSame')}</span>
               )}

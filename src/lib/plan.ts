@@ -1,7 +1,7 @@
 /**
  * Cash-flow planner: simulates the coming months one by one.
  *
- *   income  = salary + extra work (hours × rate) + one-off income (جمعية payout, money owed back, bonuses)
+ *   income  = salary + freelance + extra work hours (what-if) + one-off income (جمعية payout, money owed back, bonuses)
  *   out     = living costs + active commitments (each ends on its own end date)
  *             + fixed debt installments + installments of purchases already made + one-off expenses
  *   surplus = income − out  → goes to debts first (nearest due date, then smallest),
@@ -46,7 +46,11 @@ export interface PlanResult {
   rows: MonthRow[];
   salary: number;
   living: number;
+  freelance: number;
+  /** extra income from the what-if hours */
   extraIncome: number;
+  /** derived from the salary: salary / work hours in a month */
+  hourlyRate: number;
   salaryAuto: boolean;
   livingAuto: boolean;
   totalDebt: number;
@@ -59,6 +63,8 @@ export interface PlanResult {
 }
 
 const HORIZON = 60;
+/** 22 working days × 8 hours */
+export const WORK_HOURS_PER_MONTH = 176;
 const monthlyFactor = (r: RecurringPayment) => (r.frequency === 'weekly' ? 52 / 12 : 1);
 
 /* ---------- estimates from history ---------- */
@@ -120,8 +126,10 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   const livingAuto = p.livingCost == null;
   const salary = salaryAuto ? estimateSalary(d) : p.salary!;
   const living = livingAuto ? estimateLiving(d) : p.livingCost!;
-  const extraIncome = Math.max(0, p.extraHours + extraHoursDelta) * p.hourlyRate;
-  const hoursFor = (amount: number) => (p.hourlyRate > 0 ? Math.ceil(amount / p.hourlyRate) : null);
+  const freelance = p.freelance || 0;
+  const hourlyRate = salary / WORK_HOURS_PER_MONTH;
+  const extraIncome = Math.max(0, extraHoursDelta) * hourlyRate;
+  const hoursFor = (amount: number) => (hourlyRate > 0 ? Math.ceil(amount / hourlyRate) : null);
 
   const debts = d.debts.filter(x => x.direction === 'owe' && debtLeft(x) > 0).map(x => ({ ...x, rem: debtLeft(x) }));
   const totalDebt = debts.reduce((s, x) => s + x.rem, 0);
@@ -130,9 +138,9 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
     .filter(g => g.target > 0)
     .map(g => ({ ...g, ...purchaseNeed(g), cur: g.saved, done: false, bought: false }))
     .sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || a.createdAt - b.createdAt);
-  /** a purchase with a date is bought on that date, even if the money is ready earlier */
+  /** a goal with a date is reached (bought) on that date, even if the money is ready earlier */
   const buyMonth = (g: (typeof goals)[number]) =>
-    g.kind === 'purchase' && g.deadline && monthKey(g.deadline) >= start ? monthKey(g.deadline) : null;
+    g.deadline && monthKey(g.deadline) >= start ? monthKey(g.deadline) : null;
   for (const g of goals) if (g.cur >= g.need) { g.done = true; g.bought = !buyMonth(g); }
 
   const debtPayoff: Record<string, string | null> = Object.fromEntries(debts.map(x => [x.id, null]));
@@ -153,7 +161,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
     const ym = addMonths(start, i);
     const ms: Milestone[] = [];
 
-    // purchases whose money was ready earlier happen on their date
+    // goals whose money was ready earlier happen on their date
     for (const g of goals) if (g.done && !g.bought && buyMonth(g) === ym) reach(g, ym, ms);
 
     // income
@@ -195,7 +203,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
       }
     }
 
-    const income = salary + extraIncome + oneOffIn;
+    const income = salary + freelance + extraIncome + oneOffIn;
     const out = living + commitments + fixedDebt + oneOffOut;
     const surplus = income - out;
     cash += surplus;
@@ -246,7 +254,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
     }
 
     rows.push({
-      ym, salary, extra: extraIncome, oneOffIn, living, commitments: commitments + fixedDebt, oneOffOut,
+      ym, salary, extra: freelance + extraIncome, oneOffIn, living, commitments: commitments + fixedDebt, oneOffOut,
       income, out, surplus, toDebts, toGoals, cash,
       debtRemaining: debts.reduce((s, x) => s + x.rem, 0),
       goalsSaved: goals.reduce((s, g) => s + g.cur, 0),
@@ -281,7 +289,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   }
 
   return {
-    start, rows, salary, living, extraIncome, salaryAuto, livingAuto, totalDebt, debtFreeYm,
+    start, rows, salary, living, freelance, extraIncome, hourlyRate, salaryAuto, livingAuto, totalDebt, debtFreeYm,
     debtPayoff, goalReached, firstDeficit: rows.find(r => r.cash < 0)?.ym || null, shortfalls,
   };
 }

@@ -89,8 +89,7 @@ export interface PlanSettings {
   /** null = estimate automatically */
   salary: number | null;
   livingCost: number | null;
-  extraHours: number; // usual extra work hours per month
-  hourlyRate: number;
+  freelance: number; // usual freelance income per month, added on top of the salary
   startCash: number; // cash already set aside for the plan
   strategy: 'debtsFirst' | 'split';
   events: PlanEvent[];
