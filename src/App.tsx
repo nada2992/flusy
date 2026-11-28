@@ -4,6 +4,7 @@ import { useStore } from './lib/store';
 import type { Account, Budget, Category, Debt, PlanEvent, RecurringPayment, SavingsGoal, Transaction } from './lib/types';
 import { Sheet, Toast } from './components/UI';
 import { AccountForm, BudgetForm, CategoryForm, DebtForm, DebtPayForm, GoalForm, GoalMoneyForm, PlanEventForm, PlanSettingsForm, RecurringForm, TxForm } from './components/Forms';
+import { SmsForm } from './components/SmsForm';
 import Home from './screens/Home';
 import Activity from './screens/Activity';
 import BudgetScreen from './screens/Budget';
@@ -30,7 +31,8 @@ export type SheetReq =
   | { kind: 'debtPay'; debt: Debt }
   | { kind: 'category'; category?: Category }
   | { kind: 'planSettings' }
-  | { kind: 'planEvent'; event?: PlanEvent };
+  | { kind: 'planEvent'; event?: PlanEvent }
+  | { kind: 'sms' };
 
 interface Nav {
   tab: Tab;
@@ -77,6 +79,7 @@ export default function App() {
       case 'category': return s.category ? t('common.edit') : t('s.newCategory');
       case 'planSettings': return t('p.setup');
       case 'planEvent': return t('p.newEvent');
+      case 'sms': return t('sms.title');
     }
   };
 
@@ -93,6 +96,7 @@ export default function App() {
       case 'category': return <CategoryForm category={s.category} onDone={close} />;
       case 'planSettings': return <PlanSettingsForm onDone={close} />;
       case 'planEvent': return <PlanEventForm event={s.event} onDone={close} />;
+      case 'sms': return <SmsForm onDone={close} />;
     }
   };
 

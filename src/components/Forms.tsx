@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Trash2 } from 'lucide-react';
+import { Check, MessageSquareText, Trash2 } from 'lucide-react';
+import { useNav } from '../App';
 import { useStore } from '../lib/store';
 import type { Account, AccountType, Budget, Category, Debt, Frequency, PlanEvent, RecurringPayment, SavingsGoal, Transaction, TxType } from '../lib/types';
 import { estimateSalary } from '../lib/plan';
@@ -42,6 +43,7 @@ function AccountSelect({ value, onChange, exclude }: { value: string; onChange: 
 /* ================= Transaction ================= */
 export function TxForm({ tx, preset, onDone }: { tx?: Transaction; preset?: Partial<Transaction>; onDone: Done }) {
   const { data, t, upsert, remove, toast } = useStore();
+  const { open } = useNav();
   const firstAcc = data.accounts.find(a => !a.archived)?.id || '';
   const init = tx || ({ type: 'expense', date: today(), accountId: firstAcc, ...preset } as Partial<Transaction>);
   const [type, setType] = useState<TxType>(init.type || 'expense');
@@ -78,6 +80,9 @@ export function TxForm({ tx, preset, onDone }: { tx?: Transaction; preset?: Part
 
   return (
     <form onSubmit={submit}>
+      {!tx && !preset && (
+        <button type="button" className="btn soft small sms-entry" onClick={() => open({ kind: 'sms' })}><MessageSquareText size={16} />{t('sms.title')}</button>
+      )}
       <Segmented<TxType> value={type} onChange={changeType}
         options={[['expense', t('m.expense')], ['income', t('m.income')], ...(data.accounts.length > 1 ? [['transfer', t('m.transfer')] as [TxType, string]] : [])]} />
       <AmountInput value={amount} onChange={setAmount} autoFocus />

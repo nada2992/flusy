@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Receipt, Search, SlidersHorizontal, X } from 'lucide-react';
+import { MessageSquareText, Receipt, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useNav } from '../App';
 import { currentMonth, monthKey } from '../lib/format';
@@ -51,7 +51,9 @@ export default function Activity() {
 
   return (
     <>
-      <PageHeader title={t('nav.activity')} right={<MonthSwitcher month={month} onChange={setMonth} />} />
+      <PageHeader title={t('nav.activity')} right={<div className="head-actions">
+        <button className="icon-btn" onClick={() => open({ kind: 'sms' })} aria-label={t('sms.title')} title={t('sms.title')}><MessageSquareText size={18} /></button>
+        <MonthSwitcher month={month} onChange={setMonth} /></div>} />
 
       <div className="summary-row">
         <div><span>{t('m.income')}</span><b className="pos">{money(m.income)}</b></div>

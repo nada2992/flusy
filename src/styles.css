@@ -50,7 +50,7 @@ body {
 }
 html[lang="ar"] body { font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif; }
 body.locked { overflow: hidden; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: none; padding: 0; text-align: inherit; }
 button:disabled { opacity: .4; cursor: default; }
 h1, h2, h3 { margin: 0; }
@@ -190,11 +190,11 @@ html[dir="rtl"] .search { padding: 0 12px 0 6px; }
 .search button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--muted); }
 .filter-btn.on { background: var(--soft); color: var(--accent); }
 .filters { margin-bottom: 10px; }
-.filters select, .field select, .field input {
+.filters select, .field select, .field input, .field textarea {
   width: 100%; min-height: 46px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line);
   background: var(--card); color: var(--text); font-size: 16px; outline: none;
 }
-.field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 
 .seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; margin-bottom: 14px; gap: 2px; }
 .seg button { flex: 1; padding: 8px 4px; border-radius: 9px; font-size: 13px; font-weight: 500; color: var(--muted); text-align: center; white-space: nowrap; }
@@ -431,3 +431,13 @@ html[dir="rtl"] .search { padding: 0 12px 0 6px; }
 a.btn { text-decoration: none; }
 .ext { opacity: .7; flex: none; }
 .steps ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+
+/* ================= Bank SMS ================= */
+.sms-input { width: 100%; resize: vertical; min-height: 110px; line-height: 1.6; }
+.sms-entry { width: 100%; margin-bottom: 12px; }
+.sms-result { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 4px 0 14px; }
+.sms-head { display: flex; align-items: center; gap: 12px; }
+.sms-head .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sms-head .row-main small { color: var(--muted); font-size: 12px; }
+.sms-result .note { margin: 8px 0 0; }
+.warn-text { color: var(--warn, #b45309); }
