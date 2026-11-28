@@ -31,7 +31,7 @@ export type SheetReq =
   | { kind: 'debtPay'; debt: Debt }
   | { kind: 'category'; category?: Category }
   | { kind: 'planSettings' }
-  | { kind: 'planEvent'; event?: PlanEvent }
+  | { kind: 'planEvent'; event?: PlanEvent; name?: string }
   | { kind: 'sms' };
 
 interface Nav {
@@ -95,7 +95,7 @@ export default function App() {
       case 'debtPay': return <DebtPayForm debt={s.debt} onDone={close} />;
       case 'category': return <CategoryForm category={s.category} onDone={close} />;
       case 'planSettings': return <PlanSettingsForm onDone={close} />;
-      case 'planEvent': return <PlanEventForm event={s.event} onDone={close} />;
+      case 'planEvent': return <PlanEventForm event={s.event} name={s.name} onDone={close} />;
       case 'sms': return <SmsForm onDone={close} />;
     }
   };

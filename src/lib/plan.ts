@@ -1,8 +1,9 @@
 /**
  * Cash-flow planner: simulates the coming months one by one.
  *
- *   income  = salary + freelance + extra work hours (what-if) + one-off income (جمعية payout, money owed back, bonuses)
- *   free    = salary + freelance − commitments (each ends on its own end date)
+ *   income  = salary + extra work hours (what-if) + one-off income (freelance, جمعية payout, money owed back, bonuses)
+ *             Only the salary is treated as fixed; freelance varies, so it is entered per month as expected income.
+ *   free    = salary − commitments (each ends on its own end date)
  *             − fixed debt installments − installments of purchases already made
  *   save    = the monthly saving amount (chosen, or recommended by saveAdvice); spend = free − save
  *   surplus = income − spend − commitments − one-off expenses  → goes to debts first (nearest due date, then smallest),
@@ -50,7 +51,6 @@ export interface PlanResult {
   save: number;
   saveAuto: boolean;
   advice: SaveAdvice;
-  freelance: number;
   /** extra income from the what-if hours */
   extraIncome: number;
   /** derived from the salary: salary / work hours in a month */
@@ -117,7 +117,7 @@ const monthsUntil = (from: string, ym: string) =>
 export function saveAdvice(d: AppData): SaveAdvice {
   const start = addMonths(currentMonth(), 1);
   const salary = d.plan.salary ?? estimateSalary(d);
-  const income = salary + (d.plan.freelance || 0);
+  const income = salary;
   const fixed = d.recurring.reduce((s, r) => s + recurringCostIn(r, start), 0)
     + d.debts.filter(x => x.direction === 'owe' && x.monthlyPayment && debtLeft(x) > 0).reduce((s, x) => s + Math.min(x.monthlyPayment!, debtLeft(x)), 0);
   const free = Math.max(0, income - fixed);
@@ -167,7 +167,6 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   const advice = saveAdvice(d);
   const saveAuto = p.saveAmount == null;
   const save = saveAuto ? advice.recommended : p.saveAmount!;
-  const freelance = p.freelance || 0;
   const hourlyRate = salary / WORK_HOURS_PER_MONTH;
   const extraIncome = Math.max(0, extraHoursDelta) * hourlyRate;
   const hoursFor = (amount: number) => (hourlyRate > 0 ? Math.ceil(amount / hourlyRate) : null);
@@ -244,8 +243,8 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
       }
     }
 
-    const income = salary + freelance + extraIncome + oneOffIn;
-    const living = Math.max(0, salary + freelance - commitments - fixedDebt - save);
+    const income = salary + extraIncome + oneOffIn;
+    const living = Math.max(0, salary - commitments - fixedDebt - save);
     const out = living + commitments + fixedDebt + oneOffOut;
     const surplus = income - out;
     cash += surplus;
@@ -296,7 +295,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
     }
 
     rows.push({
-      ym, salary, extra: freelance + extraIncome, oneOffIn, living, commitments: commitments + fixedDebt, oneOffOut,
+      ym, salary, extra: extraIncome, oneOffIn, living, commitments: commitments + fixedDebt, oneOffOut,
       income, out, surplus, toDebts, toGoals, cash,
       debtRemaining: debts.reduce((s, x) => s + x.rem, 0),
       goalsSaved: goals.reduce((s, g) => s + g.cur, 0),
@@ -331,7 +330,7 @@ export function simulate(d: AppData, extraHoursDelta = 0): PlanResult {
   }
 
   return {
-    start, rows, salary, save, saveAuto, advice, freelance, extraIncome, hourlyRate, salaryAuto, totalDebt, debtFreeYm,
+    start, rows, salary, save, saveAuto, advice, extraIncome, hourlyRate, salaryAuto, totalDebt, debtFreeYm,
     debtPayoff, goalReached, firstDeficit: rows.find(r => r.cash < 0)?.ym || null, shortfalls,
   };
 }

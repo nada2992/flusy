@@ -51,7 +51,7 @@ export function financeSnapshot(d: AppData) {
     }),
     plan: {
       monthlySalary: plan.salary, salaryIsEstimated: plan.salaryAuto,
-      freelancePerMonth: plan.freelance, hourlyRateFromSalary: Math.round(plan.hourlyRate),
+      hourlyRateFromSalary: Math.round(plan.hourlyRate),
       savePerMonth: plan.save, saveIsRecommended: plan.saveAuto, recommendedSave: plan.advice.recommended, freeAfterCommitments: plan.advice.free,
       availableToSpendNextMonth: first?.living,
       nextMonth: first && { income: first.income, out: first.out, surplus: first.surplus },

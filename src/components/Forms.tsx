@@ -257,22 +257,23 @@ export function GoalForm({ goal, onDone }: { goal?: SavingsGoal; onDone: Done })
 /* ================= Plan ================= */
 export function PlanSettingsForm({ onDone }: { onDone: Done }) {
   const { data, t, setData, toast, money } = useStore();
+  const { open } = useNav();
   const p = data.plan;
   const [salary, setSalary] = useState(p.salary != null ? String(p.salary) : '');
-  const [freelance, setFreelance] = useState(p.freelance ? String(p.freelance) : '');
   const [startCash, setStartCash] = useState(p.startCash ? String(p.startCash) : '');
   const [strategy, setStrategy] = useState(p.strategy);
   const estS = estimateSalary(data);
+  const persist = () => setData(d => ({
+    ...d,
+    plan: {
+      ...d.plan,
+      salary: salary.trim() === '' ? null : parseAmount(salary),
+      startCash: parseAmount(startCash), strategy,
+    },
+  }));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setData(d => ({
-      ...d,
-      plan: {
-        ...d.plan,
-        salary: salary.trim() === '' ? null : parseAmount(salary),
-        freelance: parseAmount(freelance), startCash: parseAmount(startCash), strategy,
-      },
-    }));
+    persist();
     toast(t('common.saved')); onDone();
   };
   return (
@@ -280,9 +281,11 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
       <Field label={t('p.salary')} hint={`${t('p.autoHint')} · ${t('p.estimated', { x: money(estS) })}`}>
         <input inputMode="decimal" dir="ltr" value={salary} onChange={e => setSalary(e.target.value)} placeholder={String(Math.round(estS))} />
       </Field>
-      <Field label={t('p.freelance')} hint={t('p.freelanceHint')}>
-        <input inputMode="decimal" dir="ltr" value={freelance} onChange={e => setFreelance(e.target.value)} placeholder="0" />
-      </Field>
+      <div className="field">
+        <span className="field-label">{t('p.freelance')}</span>
+        <p className="note" style={{ margin: '0 0 8px' }}>{t('p.freelanceHint')}</p>
+        <button type="button" className="btn soft small" onClick={() => { persist(); open({ kind: 'planEvent', name: t('cat.freelance') }); }}>{t('p.addFreelance')}</button>
+      </div>
       <Field label={t('p.startCash')}><input inputMode="decimal" dir="ltr" value={startCash} onChange={e => setStartCash(e.target.value)} placeholder="0" /></Field>
       <div className="field"><span className="field-label">{t('p.strategy')}</span>
         <Segmented<'debtsFirst' | 'split'> value={strategy} onChange={setStrategy} options={[['debtsFirst', t('p.debtsFirst')], ['split', t('p.split')]]} />
@@ -292,11 +295,11 @@ export function PlanSettingsForm({ onDone }: { onDone: Done }) {
   );
 }
 
-export function PlanEventForm({ event, onDone }: { event?: PlanEvent; onDone: Done }) {
+export function PlanEventForm({ event, name: presetName, onDone }: { event?: PlanEvent; name?: string; onDone: Done }) {
   const { t, setData, toast } = useStore();
   const [type, setType] = useState<'income' | 'expense'>(event?.type || 'income');
   const [amount, setAmount] = useState(event ? String(event.amount) : '');
-  const [name, setName] = useState(event?.name || '');
+  const [name, setName] = useState(event?.name || presetName || '');
   const [date, setDate] = useState(event?.date || today());
   const save = (e: React.FormEvent) => {
     e.preventDefault();
